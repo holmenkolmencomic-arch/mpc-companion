@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LC3 MPC Companion Manual</title>
+<!-- Standalone file: open it in a browser. The control design is built in (DESIGN). -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  /* Committed single dark theme: the page is a manual for a black control
+     surface, and LED colours only read correctly on a dark ground. */
+  :root {
+    color-scheme: dark;
+    --bg: #0c0d10;
+    --panel: #16181d;
+    --panel-2: #1d2027;
+    --edge: #2b2f38;
+    --edge-hi: #434957;
+    --ink: #e8eaef;
+    --ink-dim: #a0a6b2;
+    --ink-faint: #6b717d;
+    --cap: #2e3139;
+    --cap-hi: #40444f;
+    --accent: #7fb2ff;
+    --oled-bg: #020203;
+    --oled-fg: #f4f6f8;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--ink); font-family: var(--sans); margin: 0;
+    padding-block: 24px 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  header { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: end; justify-content: space-between; }
+  .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-faint); }
+  h1 { margin: 4px 0 0; font-size: clamp(22px, 4vw, 30px); font-weight: 700; text-wrap: balance; letter-spacing: .2px; }
+  .badge { font: 600 11px var(--mono); letter-spacing: .6px; color: var(--accent); border: 1px solid var(--edge-hi); border-radius: 999px; padding: 3px 9px; vertical-align: middle; margin-left: 6px; white-space: nowrap; }
+  .feats { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; color: var(--ink-dim); }
+  .feats b { display: inline-block; min-width: 82px; font-weight: 600; color: var(--ink); }
+  .explain { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 12px 14px; min-height: 74px; }
+  .explain .t { font-weight: 600; font-size: 14px; }
+  .explain .t span { font: 500 11px var(--mono); color: var(--ink-faint); margin-left: 8px; }
+  .explain p { margin: 4px 0 0; color: var(--ink-dim); font-size: 13.5px; line-height: 1.5; max-width: 70ch; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; background: var(--panel); }
+  .seg button { font: 600 13px var(--sans); color: var(--ink-dim); background: none; border: 0; padding: 9px 16px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--panel-2); color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+
+  /* ---- device ---- */
+  .device {
+    background: linear-gradient(180deg, #1a1d22, #131519);
+    border: 1px solid var(--edge); border-radius: 18px; padding: 22px;
+    box-shadow: 0 1px 0 #ffffff0d inset, 0 20px 44px #0009;
+    display: grid; grid-template-columns: 200px 1fr; gap: 26px; align-items: start;
+  }
+  .left { display: flex; flex-direction: column; gap: 12px; }
+  .oled {
+    background: var(--oled-bg); border: 1px solid #000; border-radius: 6px;
+    aspect-ratio: 2 / 1; padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    box-shadow: 0 0 0 4px #0b0c0e, 0 0 0 5px #2a2d33; font-family: var(--mono); color: var(--oled-fg);
+    overflow: hidden; max-width: 100%;
+  }
+  .oled .l { font-size: 15px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: clip; min-height: 1.15em; }
+  .oled .l.big { font-size: 17px; font-weight: 600; }
+  .grp { display: flex; flex-direction: column; gap: 5px; }
+  .grp .cap-l { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; color: var(--ink-faint); text-transform: uppercase; text-align: center; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: #0d0e11; padding: 3px; border-radius: 9px; border: 1px solid #000; }
+  .hw {
+    position: relative; font: 600 13px var(--sans); color: var(--ink);
+    background: linear-gradient(180deg, #2a2d34, #202329); border: 1px solid #0007; border-radius: 7px;
+    min-height: 44px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 6px 4px; box-shadow: 0 1px 0 #ffffff12 inset;
+  }
+  .hw:hover { border-color: var(--edge-hi); }
+  .hw.sel { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hw.pressed { transform: translateY(1px); filter: brightness(1.15); }
+  .hw .glow { position: absolute; inset: -1px; border-radius: 7px; pointer-events: none; box-shadow: 0 0 0 1.5px var(--led, transparent) inset, 0 0 12px -2px var(--led, transparent); }
+  .hw small { font: 500 9.5px var(--mono); color: var(--ink-dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+
+  .right { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .knobs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px 10px; }
+  .knob { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; cursor: pointer; user-select: none; }
+  .ring {
+    width: 100%; max-width: 70px; aspect-ratio: 1; border-radius: 50%; padding: 5px; position: relative;
+    background: conic-gradient(from 225deg, var(--led, #333) 0 var(--arc, 270deg), #1b1d22 0 360deg);
+    box-shadow: 0 0 14px -4px var(--led, transparent);
+  }
+  .knob.sel .ring { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .cap {
+    width: 100%; height: 100%; border-radius: 50%; touch-action: none;
+    background: radial-gradient(60% 60% at 50% 35%, var(--cap-hi), var(--cap) 72%, #202227);
+    border: 1px solid #0008; position: relative; box-shadow: 0 3px 7px #0008;
+  }
+  .cap::after { content: ""; position: absolute; left: 50%; top: 9%; width: 2.5px; height: 30%; background: var(--ink);
+    border-radius: 2px; transform-origin: 50% 155%; transform: translateX(-50%) rotate(var(--rot, 0deg)); }
+  .knob .n { font: 600 10px var(--mono); color: var(--ink-faint); }
+  .knob small { font: 500 9.5px var(--mono); color: var(--ink-dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .encbtns { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+  .encbtns .hw { min-height: 50px; }
+  .hint { font-size: 12px; color: var(--ink-faint); font-family: var(--mono); }
+
+  /* ---- functions not on the controller ---- */
+  .card { background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; padding: 18px; min-width: 0; }
+  .card h2 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
+  .steps { margin: 8px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 5px; color: var(--ink-dim); font-size: 14px; line-height: 1.5; }
+  .steps b { color: var(--ink); }
+  .steps a { color: var(--accent); }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--edge); vertical-align: top; }
+  th { font: 600 11px var(--mono); letter-spacing: .8px; text-transform: uppercase; color: var(--ink-faint); }
+
+  @media (max-width: 860px) {
+    .device { grid-template-columns: 1fr; }
+    .left { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .left .oled { grid-column: 1 / -1; max-width: 360px; width: 100%; justify-self: center; }
+  }
+  @media (max-width: 560px) {
+    .knobs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .encbtns { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Launch Control MK3 · custom firmware · manual</div>
+      <h1>Amiga303 MPC Companion <span class="badge">Draft · v0.8.8</span></h1>
+      <ul class="feats">
+        <li><b>Q-Links</b> 16 knobs on the MPC Q-Links, 3 page layouts</li>
+        <li><b>Presets</b> 6 knob snapshots, with morph and random</li>
+        <li><b>Step seq</b> move steps in groups, Euclidean, random, zero</li>
+        <li><b>Mixer</b> 16 track volumes, mute and solo</li>
+        <li><b>Transport</b> play, overdub, undo / redo, MPC presets</li>
+      </ul>
+    </div>
+    <div>
+      <div class="seg" role="group" aria-label="Layer">
+        <button id="ly-normal" aria-pressed="true">Normal</button>
+        <button id="ly-shift" aria-pressed="false">Shift held</button>
+        <button id="ly-mixer" aria-pressed="false">Mixer</button>
+        <button id="ly-mixer-shift" aria-pressed="false">Mixer + Shift</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="device" aria-label="Launch Control MK3 panel">
+    <div class="left" id="left">
+      <div class="oled" aria-live="polite">
+        <div class="l" id="o1"></div>
+        <div class="l big" id="o2">Amiga303</div>
+        <div class="l big" id="o3">MPC Companion</div>
+        <div class="l" id="o4">Ver: 0.8.8</div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="knobs" id="knobs"></div>
+      <div class="encbtns" id="encbtns"></div>
+      <div class="explain" id="explain" aria-live="polite"><div class="t">Click a button or turn a knob</div><p>This panel explains what it does on the current page. The layer buttons above show Shift and the mixer.</p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>How to install</h2>
+    <p style="margin:4px 0 0;color:var(--ink-dim)">Not yet available.</p>
+  </section>
+
+  <section class="card">
+    <h2>Back to the official firmware</h2>
+    <ol class="steps">
+      <li>Hold <b>both Page buttons</b> (▲ and ▼) while plugging in USB: the controller starts in bootloader mode.</li>
+      <li>Open <a href="https://components.novationmusic.com/" target="_blank" rel="noopener">components.novationmusic.com</a> in Chrome.</li>
+      <li>Press <b>Reinstall firmware</b>.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Available, not on the controller yet</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Area</th><th>Function</th></tr></thead>
+        <tbody>
+          <tr><td>Transport</td><td>Record (new take)</td></tr>
+          <tr><td>Transport</td><td>Play from the current position</td></tr>
+          <tr><td>Transport</td><td>Loop on / off</td></tr>
+          <tr><td>Transport</td><td>Quantise on / off</td></tr>
+          <tr><td>Tempo</td><td>Tap tempo</td></tr>
+          <tr><td>Tempo</td><td>Metronome on / off</td></tr>
+          <tr><td>Tempo</td><td>Set the tempo (whole BPM)</td></tr>
+          <tr><td>Tracks</td><td>Previous / next track</td></tr>
+          <tr><td>Presets</td><td>Browse presets, then load</td></tr>
+          <tr><td>Pads</td><td>Play the MPC's pads</td></tr>
+          <tr><td>Pads</td><td>Launch clips of the current track</td></tr>
+          <tr><td>Pads</td><td>Record-arm tracks 1-16</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// Manual: the panel shows what each control does (and the display / LEDs it
+// gives); not a simulation of the MPC. Based on the firmware's behaviour (agent-skill/mpc-companion/spec/companion-behaviour.md,
+// layouts/launch-control-mk3.md). Display only: nothing is sent anywhere.
+
+// ---------------- controls ----------------
+const BUTTON_NAMES = {
+  "page-up": "▲", "page-down": "▼", "track-left": "◀", "track-right": "▶",
+  "shift": "Shift", "mode": "Mode", "function": "Function", "diamond": "◇",
+};
+const CONTROLS = [];
+for (let k = 1; k <= 16; k++) CONTROLS.push({ id: `knob-${String(k).padStart(2, "0")}`, kind: "knob", n: k, name: `Knob ${k}` });
+for (const [id, name] of Object.entries(BUTTON_NAMES)) CONTROLS.push({ id, kind: "button", name });
+for (let n = 1; n <= 8; n++) CONTROLS.push({ id: `enc-btn-${n}`, kind: "button", n, name: `Button ${n}` });
+const BY_ID = Object.fromEntries(CONTROLS.map(c => [c.id, c]));
+
+// ---------------- functions (label under the control) ----------------
+const RAINBOW = ["#ff3b3b", "#ff8a1f", "#ffe03a", "#3be067", "#2fe0d0", "#3d7bff", "#8a4bff", "#ff4bb0"];
+const FN = { none: { name: "—", short: "—" } };
+for (let q = 1; q <= 16; q++) FN[`qlink:${q}`] = { name: `Q-Link ${q}`, short: `QL ${q}`, about: "Turns the MPC parameter on this Q-Link. Hold Shift for ×4 steps." };
+for (let t = 1; t <= 16; t++) FN[`vol:${t}`] = { name: `Track ${t} volume`, short: `Vol ${t}`, about: "Turns this track's volume. Hold Shift for ×4 steps." };
+for (let n = 1; n <= 8; n++) {
+  FN[`mute:${n}`] = { name: `Mute track ${n} / ${n + 8}`, short: `M ${n}/${n + 8}`, about: "Mutes or unmutes the track. ◀ / ▶ switch between tracks 1-8 and 9-16." };
+  FN[`solo:${n}`] = { name: `Solo track ${n} / ${n + 8}`, short: `S ${n}/${n + 8}`, about: "Solos the track; press again to go back to the mutes from before." };
+}
+for (let n = 1; n <= 6; n++) {
+  FN[`preset:${n}`] = { name: `Knob preset ${n}`, short: `P ${n}`, about: "Empty: stores the knobs you have turned. Stored: brings them back (gliding if morph is armed). Lit = stored." };
+  FN[`erase:${n}`] = { name: `Erase knob preset ${n}`, short: `Del ${n}`, about: "Deletes this preset. Red = stored." };
+}
+Object.assign(FN, {
+  "play": { name: "Play / Stop", short: "Play", about: "Starts or stops the MPC." },
+  "overdub": { name: "Overdub", short: "Ovdb", about: "Overdub on / off. Red while on, blinks while armed." },
+  "undo": { name: "Undo", short: "Undo", about: "Undo on the MPC." },
+  "redo": { name: "Redo", short: "Redo", about: "Redo on the MPC." },
+  "preset-prev": { name: "Previous preset", short: "Pre −", about: "Loads the previous preset of the plugin track." },
+  "preset-next": { name: "Next preset", short: "Pre +", about: "Loads the next preset of the plugin track." },
+  "mode-toggle": { name: "Q-Links / Mixer", short: "QL/Mix", about: "Switches the knobs between Q-Links and the mixer. Its colour shows the page." },
+  "page-prev": { name: "Previous page", short: "◀ Page", about: "Previous page: Q-Link layouts (Columns, Rows top-down, Step seq) or mixer tracks 1-8 / 9-16." },
+  "page-next": { name: "Next page", short: "Page ▶", about: "Next page: Q-Link layouts (Columns, Rows top-down, Step seq) or mixer tracks 1-8 / 9-16." },
+  "coarse": { name: "Coarse ×4", short: "×4", about: "With Shift held, every knob turns ×4." },
+  "shift": { name: "Shift (2× tap: coarse lock)", short: "Shift", about: "Modifier. Double-tap to lock ×4 knob steps (Shift turns orange); double-tap again to unlock." },
+  "gang-all": { name: "Gang: all steps", short: "All", about: "Turning one knob moves all 16 steps together. Hold and turn for a one-off." },
+  "gang-2": { name: "Gang: every 2nd step", short: "1/2", about: "Turning a knob moves every 2nd step from it. Hold and turn for a one-off." },
+  "gang-3": { name: "Gang: every 3rd step", short: "1/3", about: "Turning a knob moves every 3rd step from it. Hold and turn for a one-off." },
+  "gang-4": { name: "Gang: every 4th step", short: "1/4", about: "Turning a knob moves every 4th step from it (the beats). Hold and turn for a one-off." },
+  "gang-8": { name: "Gang: every 8th step (2 steps)", short: "1/8", about: "Turning a knob moves it and the step 8 away. Hold and turn for a one-off." },
+  "euclid": { name: "Euclidean", short: "Eucl", about: "A rhythm pattern. Hold: knob 1 steps, 2 pulses, 3 rotate. With a group lit, tap = turns only move the pattern's steps. With none lit, knob 4 sets a value and release writes the pattern: pulses at the value, the rest off." },
+  "random": { name: "Random steps", short: "Rand", about: "Hold: knob 1 chance, knob 2 range. Release writes a new pattern into the steps: about chance % of them on with random values up to the range, the rest off." },
+  "morph": { name: "Morph", short: "Morph", about: "Hold: knob 1 sets the time (0-60 s, 1 s steps). Release arms it: the next preset recall glides instead of jumping, and this button blinks. Press while blinking to stop." },
+  "qrandom": { name: "Random knobs", short: "Rand", about: "Hold: knob 1 chance, knob 2 range. Release: each knob's parameter jumps up or down by up to the range, with that chance." },
+  "invert": { name: "Invert (others opposite)", short: "Inv", about: "The steps not in the group move the opposite way." },
+  "gang-reset": { name: "Reset gang", short: "Reset", about: "Back to single steps: groups, invert and Euclidean off." },
+  "gang-zero": { name: "Zero: all steps off", short: "Zero", about: "Switches all 16 steps off." },
+});
+// Step gang (Q-Link page 3 = Rows bottom-up): buttons 1-8, [normal, shift].
+const GANG_BUTTONS = ["gang-all", "gang-2", "gang-3", "gang-4", "gang-8", "invert", "euclid", "random"];
+
+// Per control and layer: [function, LED style].
+const DESIGN = {
+  "knob-01": {"normal": ["qlink:1", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:1", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-02": {"normal": ["qlink:2", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:2", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-03": {"normal": ["qlink:3", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:3", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-04": {"normal": ["qlink:4", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:4", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-05": {"normal": ["qlink:5", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:5", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-06": {"normal": ["qlink:6", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:6", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-07": {"normal": ["qlink:7", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:7", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-08": {"normal": ["qlink:8", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:8", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-09": {"normal": ["qlink:9", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:9", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-10": {"normal": ["qlink:10", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:10", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-11": {"normal": ["qlink:11", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:11", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-12": {"normal": ["qlink:12", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:12", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-13": {"normal": ["qlink:13", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:13", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-14": {"normal": ["qlink:14", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:14", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-15": {"normal": ["qlink:15", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:15", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "knob-16": {"normal": ["qlink:16", "layout-knob"], "shift": ["coarse", "layout-knob"], "mixer": ["vol:16", "mixer-row"], "mixer-shift": ["coarse", "mixer-row"]},
+  "page-up": {"normal": ["redo", "white"], "shift": ["preset-next", "white"], "mixer": ["redo", "white"], "mixer-shift": ["preset-next", "white"]},
+  "page-down": {"normal": ["undo", "white"], "shift": ["preset-prev", "white"], "mixer": ["undo", "white"], "mixer-shift": ["preset-prev", "white"]},
+  "track-left": {"normal": ["page-prev", "white"], "shift": ["page-prev", "white"], "mixer": ["page-prev", "white"], "mixer-shift": ["page-prev", "white"]},
+  "track-right": {"normal": ["page-next", "white"], "shift": ["page-next", "white"], "mixer": ["page-next", "white"], "mixer-shift": ["page-next", "white"]},
+  "shift": {"normal": ["shift", "shift-led"], "shift": ["shift", "shift-led"], "mixer": ["shift", "shift-led"], "mixer-shift": ["shift", "shift-led"]},
+  "mode": {"normal": ["mode-toggle", "mode-page"], "shift": ["mode-toggle", "mode-page"], "mixer": ["mode-toggle", "mode-page"], "mixer-shift": ["mode-toggle", "mode-page"]},
+  "function": {"normal": ["overdub", "mpc-overdub"], "shift": ["overdub", "mpc-overdub"], "mixer": ["overdub", "mpc-overdub"], "mixer-shift": ["overdub", "mpc-overdub"]},
+  "diamond": {"normal": ["play", "off"], "shift": ["play", "off"], "mixer": ["play", "off"], "mixer-shift": ["play", "off"]},
+  "enc-btn-1": {"normal": ["preset:1", "preset"], "shift": ["erase:1", "preset-erase"], "mixer": ["mute:1", "mute"], "mixer-shift": ["solo:1", "mute"]},
+  "enc-btn-2": {"normal": ["preset:2", "preset"], "shift": ["erase:2", "preset-erase"], "mixer": ["mute:2", "mute"], "mixer-shift": ["solo:2", "mute"]},
+  "enc-btn-3": {"normal": ["preset:3", "preset"], "shift": ["erase:3", "preset-erase"], "mixer": ["mute:3", "mute"], "mixer-shift": ["solo:3", "mute"]},
+  "enc-btn-4": {"normal": ["preset:4", "preset"], "shift": ["erase:4", "preset-erase"], "mixer": ["mute:4", "mute"], "mixer-shift": ["solo:4", "mute"]},
+  "enc-btn-5": {"normal": ["preset:5", "preset"], "shift": ["erase:5", "preset-erase"], "mixer": ["mute:5", "mute"], "mixer-shift": ["solo:5", "mute"]},
+  "enc-btn-6": {"normal": ["preset:6", "preset"], "shift": ["erase:6", "preset-erase"], "mixer": ["mute:6", "mute"], "mixer-shift": ["solo:6", "mute"]},
+  "enc-btn-7": {"normal": ["morph", "morph-btn"], "shift": ["none", "off"], "mixer": ["mute:7", "mute"], "mixer-shift": ["solo:7", "mute"]},
+  "enc-btn-8": {"normal": ["qrandom", "qrandom-btn"], "shift": ["none", "off"], "mixer": ["mute:8", "mute"], "mixer-shift": ["solo:8", "mute"]}
+};
+const LAYERS = ["normal", "shift", "mixer", "mixer-shift"];
+
+// Knob layouts = Q-Link pages (companion-behaviour.md §4): MPC Q-Link per knob, LED colour per 4-knob group.
+const LAYOUTS = [
+  { name: "Columns",        hint: "(default)",        q: [13,9,5,1,14,10,6,2,15,11,7,3,16,12,8,4], colours: ["#3d7bff", "#c45bff", "#3be067", "#ff3b3b"], mode: "#3be067" },
+  { name: "Rows top-down",  hint: "(Jura, Fabric +)", q: [13,14,15,16,9,10,11,12,5,6,7,8,1,2,3,4], colours: ["#ffe03a", "#ff8a1f", "#ff5bc8", "#3be067"], mode: "#a8ff3a" },
+  { name: "Rows bottom-up", hint: "(Step seq)",       q: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16], colours: ["#2fe0d0", "#9cff3a", "#ff3b3b", "#8a4bff"], mode: "#3affb0" },
+];
+const MIXER_MODE_COLOURS = ["#3d7bff", "#3ac8ff"];
+// Demo track colours the MPC would report when a track is first shown.
+const DEMO_TRACK_COLOURS = ["#ff3b3b", "#ff8a1f", "#ffe03a", "#3be067", "#2fe0d0", "#3d7bff", "#8a4bff", "#ff4bb0"];
+
+// ---------------- state ----------------
+let layer = "normal", selected = null, shiftHeld = false;
+const turn = {};  // knob id -> rotation (visual)
+const sim = { gang: { group: 0, euclid: false, invert: false }, eu: { steps: 16, pulses: 4, rotate: 0 }, euclidHeld: false, euclidEdited: false, gangHeld: 0, gangBefore: null, gangTurned: false, randomHeld: false, chance: 50, range: 100, qrandomHeld: false, qchance: 100, qrange: 100, morphS: 5, morphArmed: false, morphHeld: false, morphEdited: false, morphSkip: false, morphEnd: 0, blink: false, euclidOnce: false, euclidValue: 100, anchor: 0,
+  qpos: Array(16).fill(0), touched: new Set(), presets: Array(8).fill(null), coarse: false, lastTap: 0, clean: false, qpage: 0, overdub: false, bank: 0, muted: new Set(), solo: null, preSolo: null, colours: {} };
+
+function gangPage() { return !isMixer() && sim.qpage === 2; }
+function assign(id, ly) {
+  if (gangPage() && id.startsWith("enc-btn-")) {
+    const n = +id.slice(8) - 1;
+    if (shiftHeld) return n === 0 ? { fn: "gang-reset", led: "white" } : n === 7 ? { fn: "gang-zero", led: "red" } : { fn: "none", led: "off" };
+    return { fn: GANG_BUTTONS[n], led: "gang-btn" };
+  }
+  const [fn, led] = DESIGN[id][ly]; return { fn, led };
+}
+// group: 0 single, 1 all, 2/3/4/8 every n; euclid, invert: on / off
+const GANG_GROUPS = [1, 2, 3, 4, 8];
+function gangOff(g) { return !g.group && !g.euclid && !g.invert; }
+function euclidMask() { // steps 0-based that are pulses
+  const { steps: S, pulses: P, rotate: R } = sim.eu;
+  return [...Array(16).keys()].filter(n => (((n % S) - R + S) % S * P) % S < P);
+}
+function euclidText() { return `Euclid ${sim.eu.pulses}/${sim.eu.steps} r${sim.eu.rotate}`; }
+function euclidScreen() {
+  const e = sim.eu;
+  if (sim.euclidOnce) oled("Euclid K1-K4", `Steps ${e.steps} Pul ${e.pulses}`, `Rot ${e.rotate} Val ${sim.euclidValue}%`, "Release: write");
+  else oled("Euclid  K1 K2 K3", `Steps ${e.steps}`, `Pulses ${e.pulses}`, `Rotate ${e.rotate}`);
+}
+function gangTargets(g, k) { // k 0-based -> array of steps 0-based
+  const all = [...Array(16).keys()];
+  if (g.euclid) return euclidMask();
+  if (!g.group) return [k];
+  if (g.group === 1) return all;
+  return all.filter(i => i % g.group === k % g.group);
+}
+function gangOn(n) {
+  const g = sim.gang;
+  return n < 5 ? g.group === GANG_GROUPS[n] : n === 5 ? g.invert : n === 6 ? g.euclid : false;
+}
+function gangScreen() {
+  const g = sim.gang;
+  const group = { 0: "Single step", 1: "All steps", 2: "Every 2nd", 3: "Every 3rd", 4: "Every 4th", 8: "Every 8th" }[g.group];
+  const line2 = g.euclid ? euclidText() : group;
+  if (shiftHeld) oled("Step gang", line2, "Page: presets", "1:reset 8:zero"); else oled("Step gang", line2, g.invert ? "Invert" : "", "");
+}
+function randomScreen() { oled("Random  K1 K2", `Chance ${sim.chance}%`, `Range ${sim.range}%`, "Release: apply"); }
+function gangPress(n, down) {
+  if (n === 7) { // random: hold = knob 2 chance, knob 3 range; release = apply once; Shift = zero
+    if (down && shiftHeld) {
+      sim.noteUntil = performance.now() + 1500;
+      oled("Zero", "All 16 steps", "set to off", "");
+    } else if (down) { sim.randomHeld = true; randomScreen(); }
+    else if (!down && sim.randomHeld) {
+      sim.randomHeld = false;
+      oled("", "", "", "");
+    }
+    renderDevice(); return;
+  }
+  if (n === 6) { // Euclidean: hold = knobs 1-3 edit; release: no edit = on/off, edit = on
+    if (down && !shiftHeld) { sim.euclidHeld = true; sim.euclidEdited = false; sim.euclidOnce = gangOff(sim.gang); euclidScreen(); }
+    else if (!down && sim.euclidHeld && sim.euclidOnce) { // no gang lit: write the pattern once
+      sim.euclidHeld = false;
+      sim.noteUntil = performance.now() + 1500;
+      oled("", "", "", "");
+    } else if (!down && sim.euclidHeld) {
+      sim.euclidHeld = false;
+      sim.gang = { ...sim.gang, euclid: sim.euclidEdited || !sim.gang.euclid };
+      if (!sim.euclidEdited) gangScreen();
+    }
+    renderDevice(); return;
+  }
+  const bit = 1 << n;
+  if (!down) {
+    if (sim.gangHeld & bit) { sim.gangHeld &= ~bit; if (!sim.gangHeld && sim.gangTurned) { sim.gangTurned = false; sim.gang = sim.gangBefore; gangScreen(); } }
+    renderDevice(); return;
+  }
+  if (shiftHeld) { if (n === 0) { sim.gang = { group: 0, euclid: false, invert: false }; gangScreen(); renderDevice(); } return; }
+  if (!sim.gangHeld) { sim.gangBefore = { ...sim.gang }; sim.gangTurned = false; }
+  sim.gangHeld |= bit;
+  const g = { ...sim.gang };
+  if (n < 5) g.group = g.group === GANG_GROUPS[n] ? 0 : GANG_GROUPS[n];
+  else g.invert = !g.invert;
+  sim.gang = g; gangScreen(); renderDevice();
+}
+// Knob presets (Q-Link pages 1-2): positions per MPC Q-Link, touched ones only.
+// Morph (button 7) and knob random (button 8) on Q-Link pages 1-2.
+function morphTime() { return sim.morphS ? `Time ${sim.morphS} s` : "Time 0: off"; }
+function morphRunning() { return performance.now() < sim.morphEnd; }
+function startMorph() {
+  sim.morphEnd = performance.now() + sim.morphS * 1000;
+  const blink = () => { sim.blink = !sim.blink; renderDevice(); if (morphRunning()) setTimeout(blink, 125); else { sim.blink = false; renderDevice(); } };
+  blink();
+}
+function qlinkExtra(f, down) {
+  sim.noteUntil = performance.now() + 1500;
+  if (f === "morph") {
+    if (down) {
+      if (morphRunning()) { sim.morphEnd = 0; sim.morphSkip = true; oled("Morph", "stopped", "", ""); }
+      else { sim.morphHeld = true; sim.morphEdited = false; oled("Morph  K1", morphTime(), "Release: arm", ""); }
+    } else if (sim.morphSkip) sim.morphSkip = false;
+    else if (sim.morphHeld) {
+      sim.morphHeld = false;
+      sim.morphArmed = (sim.morphEdited || !sim.morphArmed) && sim.morphS > 0;
+      oled("Morph", morphTime(), sim.morphArmed ? "armed" : "off", sim.morphArmed ? "next recall" : "");
+    }
+  } else if (down) { sim.qrandomHeld = true; qrandomScreen(); }
+  else if (sim.qrandomHeld) {
+    sim.qrandomHeld = false;
+    oled("", "", "", "");
+  }
+  renderDevice();
+}
+function qrandomScreen() { oled("Random  K1 K2", `Chance ${sim.qchance}%`, `Range ${sim.qrange}%`, "Release: apply"); }
+function presetPress(n) {
+  const p = sim.presets[n - 1];
+  sim.noteUntil = performance.now() + 1500;
+  if (shiftHeld) { sim.presets[n - 1] = null; oled(`Preset ${n}`, p ? "erased" : "empty", "", ""); }
+  else if (p) {
+    for (const [q, v] of Object.entries(p)) sim.qpos[q] = v;
+    if (sim.morphArmed) { sim.morphArmed = false; startMorph(); oled(`Preset ${n}`, "morphing", `${Object.keys(p).length} Q-Links`, "7: stop"); }
+    else { sim.morphEnd = 0; oled(`Preset ${n}`, "recalled", `${Object.keys(p).length} Q-Links`, ""); }
+  } else if (sim.touched.size) {
+    sim.presets[n - 1] = Object.fromEntries([...sim.touched].map(q => [q, sim.qpos[q]]));
+    oled(`Preset ${n}`, "stored", `${sim.touched.size} Q-Links`, "");
+  } else oled(`Preset ${n}`, "empty", "Turn knobs first", "");
+  renderDevice();
+}
+function isMixer() { return layer.startsWith("mixer"); }
+function effLayer() { return shiftHeld ? (isMixer() ? "mixer-shift" : "shift") : layer; }
+
+// ---------------- panel ----------------
+const left = document.getElementById("left");
+const pairs = [["Page", "page-up", "page-down"], ["Track", "track-left", "track-right"], ["Edit", "shift", "mode"], ["", "function", "diamond"]];
+for (const [label, a, b] of pairs) {
+  const g = document.createElement("div"); g.className = "grp";
+  if (label) { const l = document.createElement("div"); l.className = "cap-l"; l.textContent = label; g.append(l); }
+  const p = document.createElement("div"); p.className = "pair";
+  for (const id of [a, b]) p.append(hwButton(id, BUTTON_NAMES[id]));
+  g.append(p); left.append(g);
+}
+const knobsEl = document.getElementById("knobs");
+const knobEls = {};
+for (const c of CONTROLS.filter(c => c.kind === "knob")) {
+  const k = document.createElement("div"); k.className = "knob"; k.dataset.id = c.id;
+  k.tabIndex = 0; k.setAttribute("role", "button"); k.setAttribute("aria-label", c.name);
+  k.innerHTML = `<div class="ring"><div class="cap"></div></div><div class="n">${c.n}</div><small></small>`;
+  knobsEl.append(k); knobEls[c.id] = k; attachKnob(k, c.id);
+}
+const encEl = document.getElementById("encbtns");
+for (let n = 1; n <= 8; n++) encEl.append(hwButton(`enc-btn-${n}`, String(n)));
+
+function hwButton(id, text) {
+  const b = document.createElement("button"); b.className = "hw"; b.dataset.id = id; b.type = "button";
+  b.innerHTML = `<span class="glow"></span><span>${text}</span><small></small>`;
+  b.addEventListener("pointerdown", e => { e.preventDefault(); press(id, true); b.classList.add("pressed"); });
+  const up = () => { if (b.classList.contains("pressed")) { b.classList.remove("pressed"); press(id, false); } };
+  b.addEventListener("pointerup", up); b.addEventListener("pointerleave", up);
+  b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); press(id, true); press(id, false); } });
+  return b;
+}
+
+function attachKnob(el, id) {
+  let drag = false, lastY = 0, acc = 0;
+  el.addEventListener("pointerdown", e => { drag = true; lastY = e.clientY; acc = 0; el.setPointerCapture(e.pointerId); select(id); });
+  el.addEventListener("pointermove", e => { if (!drag) return; acc += lastY - e.clientY; lastY = e.clientY;
+    const steps = Math.trunc(acc / 6); if (steps) { acc -= steps * 6; turnKnob(id, steps); } });
+  el.addEventListener("pointerup", () => drag = false); el.addEventListener("pointercancel", () => drag = false);
+  el.addEventListener("wheel", e => { e.preventDefault(); select(id); turnKnob(id, e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  el.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(id); }
+    if (e.key === "ArrowUp" || e.key === "ArrowRight") { e.preventDefault(); turnKnob(id, 1); }
+    if (e.key === "ArrowDown" || e.key === "ArrowLeft") { e.preventDefault(); turnKnob(id, -1); }
+  });
+}
+
+// ---------------- simulation ----------------
+function shiftScreen() {
+  if (gangPage()) return gangScreen();
+  if (isMixer()) oled("Solo", sim.bank ? "Tracks 9-16" : "Tracks 1-8", "Page: presets", "1-8: solo track");
+  else oled("Knob presets", `${sim.presets.filter(Boolean).length} stored`, "Page: MPC preset", "1-6: erase");
+}
+function pageScreen() {
+  if (shiftHeld) return shiftScreen();
+  if (isMixer()) oled(`Mixer ${sim.bank + 1}/2`, sim.bank ? "Mutes 9-16" : "Mutes 1-8", "Knobs: vol 1-16", "");
+  else { const L = LAYOUTS[sim.qpage]; oled(`Q-Links ${sim.qpage + 1}/3`, L.name, L.hint, ""); }
+}
+function press(id, down) {
+  if (down && id !== "shift") { selected = id; explain(id); }
+  const a = assign(id, effLayer());
+  if (gangPage() && id.startsWith("enc-btn-")) { gangPress(+id.slice(8) - 1, down); return; }
+  if (a.fn === "shift") {
+    // Double tap: two clean taps, the second released within 400 ms of the
+    // first release, toggle the coarse lock.
+    shiftHeld = down;
+    if (down) { sim.clean = true; shiftScreen(); }
+    else if (sim.clean && performance.now() - sim.lastTap < 400) {
+      sim.coarse = !sim.coarse; sim.lastTap = 0; sim.clean = false;
+      oled("Coarse x4", sim.coarse ? "ON" : "OFF", "2x Shift: toggle", "");
+    } else { if (sim.clean) sim.lastTap = performance.now(); sim.clean = false; if (!(performance.now() < sim.noteUntil)) oled("", "", "", ""); }
+    renderDevice(); return;
+  }
+  sim.clean = false; sim.lastTap = 0;
+  if (a.fn === "morph" || a.fn === "qrandom") { qlinkExtra(a.fn, down); return; }
+  if (!down && id === "enc-btn-7" && (sim.morphHeld || sim.morphSkip)) { qlinkExtra("morph", false); return; } // released with Shift
+  if (!down && id === "enc-btn-8" && sim.qrandomHeld) { qlinkExtra("qrandom", false); return; }
+  if (!down) return;
+  select(id);
+  const f = a.fn;
+  if (f === "none") { oled(BY_ID[id].name, "(nothing)", "", ""); return; }
+  if (f.startsWith("preset:") || f.startsWith("erase:")) { presetPress(+f.split(":")[1]); return; }
+  if (f.startsWith("mute:") || f.startsWith("solo:")) {
+    const t = +f.slice(5) + 8 * sim.bank;
+    if (f.startsWith("mute:")) { sim.muted.has(t) ? sim.muted.delete(t) : sim.muted.add(t); }
+    else if (sim.solo === t) { sim.solo = null; sim.muted = sim.preSolo; }
+    else { if (sim.solo === null) sim.preSolo = new Set(sim.muted); sim.solo = t; sim.muted = new Set([...Array(16).keys()].map(i => i + 1).filter(i => i !== t)); }
+    renderDevice(); return;
+  }
+  if (f === "mode-toggle") { setLayer(isMixer() ? "normal" : "mixer"); pageScreen(); return; }
+  if (f === "page-prev" || f === "page-next") {
+    if (isMixer()) sim.bank ^= 1;
+    else sim.qpage = (sim.qpage + (f === "page-next" ? 1 : 2)) % 3;
+    pageScreen(); renderDevice(); return;
+  }
+  if (f === "overdub") sim.overdub = !sim.overdub;
+  oled(FN[f].name, f === "overdub" ? (sim.overdub ? "(overdub on)" : "(overdub off)") : "", "", "");
+  renderDevice();
+}
+function turnKnob(id, steps) {
+  sim.clean = false; sim.lastTap = 0;
+  turn[id] = ((turn[id] || 0) + steps * 8) % 360;
+  knobEls[id].querySelector(".cap").style.setProperty("--rot", `${turn[id]}deg`);
+  let f = assign(id, effLayer()).fn;
+  if (f === "coarse") { steps *= 4; f = assign(id, isMixer() ? "mixer" : "normal").fn; }
+  else if (sim.coarse) steps *= 4;
+  if (f === "none") { oled(BY_ID[id].name, "(nothing)", "", ""); return; }
+  const delta = `${steps > 0 ? "+" : ""}${steps}`;
+  if (f.startsWith("vol:")) {
+    const t = +f.slice(4);
+    if (!sim.colours[t]) { sim.colours[t] = DEMO_TRACK_COLOURS[(t - 1) % 8]; renderDevice(); }
+    oled(`${t}: Track ${t}`, "(MPC: name, colour)", "", delta); return;
+  }
+  const knob = +f.slice(6);
+  const q = LAYOUTS[sim.qpage].q[knob - 1];
+  if (!gangPage() && sim.qrandomHeld) { // knob 1 = chance, knob 2 = range
+    const clamp = v => Math.max(0, Math.min(100, v + 5 * steps));
+    if (knob === 1) sim.qchance = clamp(sim.qchance); else if (knob === 2) sim.qrange = clamp(sim.qrange); else return;
+    qrandomScreen(); return;
+  }
+  if (!gangPage() && sim.morphHeld) { // knob 1 = time
+    if (knob !== 1) return;
+    sim.morphS = Math.max(0, Math.min(60, sim.morphS + steps)); sim.morphEdited = true;
+    oled("Morph  K1", morphTime(), "Release: arm", ""); return;
+  }
+  if (gangPage() && sim.randomHeld) { // knob 1 = chance, knob 2 = range
+    const clamp = v => Math.max(0, Math.min(100, v + 5 * steps));
+    if (knob === 1) sim.chance = clamp(sim.chance); else if (knob === 2) sim.range = clamp(sim.range); else return;
+    randomScreen(); return;
+  }
+  if (gangPage() && sim.euclidHeld) { // knob 1 = steps, 2 = pulses, 3 = rotate
+    const e = sim.eu;
+    if (knob === 1) e.steps = Math.max(1, Math.min(16, e.steps + steps));
+    else if (knob === 2) e.pulses = Math.max(0, Math.min(16, e.pulses + steps));
+    else if (knob === 3) e.rotate = Math.max(0, Math.min(15, e.rotate + steps));
+    else if (knob === 4 && sim.euclidOnce) { sim.euclidValue = Math.max(0, Math.min(100, sim.euclidValue + 5 * steps)); euclidScreen(); return; }
+    else return;
+    e.pulses = Math.min(e.pulses, e.steps); e.rotate = Math.min(e.rotate, e.steps - 1);
+    sim.euclidEdited = true; euclidScreen(); renderDevice(); return;
+  }
+  sim.anchor = knob - 1;
+  sim.qpos[q] += steps; sim.touched.add(q);
+  if (gangPage() && !gangOff(sim.gang)) {
+    if (sim.gangHeld) sim.gangTurned = true;
+    const t = gangTargets(sim.gang, knob - 1).map(i => i + 1);
+    const others = sim.gang.invert ? 16 - t.length : 0;
+    oled(`Q-Link ${knob}`, t.length > 6 ? `${t.length} steps ${delta}` : `Steps ${t.join(",")}`.slice(0, 16), sim.gang.euclid ? euclidText() : "", others ? `${others} others opp.` : delta);
+    return;
+  }
+  if (sim.gangHeld) sim.gangTurned = true;
+  oled(`Q-Link ${knob}`, `MPC Q${LAYOUTS[sim.qpage].q[knob - 1]} param`, "", delta);
+}
+function oled(...lines) {
+  lines.forEach((t, i) => { document.getElementById(`o${i + 1}`).textContent = (t || "").slice(0, 16); });
+}
+
+// ---------------- rendering ----------------
+function ledColour(c, a) {
+  switch (a.led) {
+    case "off": return null;
+    case "white": return "#f2f2f2";
+    case "red": return "#ff3b3b";
+    case "morph-btn": return sim.morphHeld ? "#ffe03a" : morphRunning() ? (sim.blink ? "#8a3cff" : null) : sim.morphArmed ? "#8a3cff" : "#8a3cff45";
+    case "qrandom-btn": return sim.qrandomHeld ? "#ffe03a" : "#ff3b9a45";
+    case "shift-led": return sim.coarse ? "#ff8a1f" : "#f2f2f2";
+    case "preset": { const n = c.n - 1; return sim.presets[n] ? RAINBOW[n] : "#f2f2f2"; }
+    case "preset-erase": return sim.presets[c.n - 1] ? "#ff3b3b" : null;
+    case "mpc-overdub": return sim.overdub ? "#ff3b3b" : "#f2f2f2";
+    case "mode-page": return isMixer() ? MIXER_MODE_COLOURS[sim.bank] : LAYOUTS[sim.qpage].mode;
+    case "layout-knob": {
+      const g = sim.gang, L = LAYOUTS[sim.qpage];
+      if (gangPage() && sim.randomHeld) return c.n <= 2 ? "#f2f2f2" : null;
+      if (!gangPage() && sim.qrandomHeld) return c.n <= 2 ? "#f2f2f2" : null;
+      if (!gangPage() && sim.morphHeld) return c.n === 1 ? "#f2f2f2" : null;
+      if (gangPage() && (g.euclid || sim.euclidHeld)) return euclidMask().includes(c.n - 1) ? "#2fe0d0" : null;
+      if (!gangPage() || !g.group) return L.colours[Math.floor((c.n - 1) / 4)];
+      return g.group === 8 ? RAINBOW[(c.n - 1) % 8] : L.colours[g.group >= 2 ? (c.n - 1) % g.group : 0];
+    }
+    case "gang-btn": {
+      const n = +c.id.slice(8);
+      if ((n === 7 && sim.euclidHeld) || (n === 8 && sim.randomHeld)) return "#ffe03a";
+      if (!gangOn(n - 1)) return "#f2f2f2";
+      return n <= 5 ? (sim.gang.euclid ? "#2fe0d040" : "#2fe0d0") : "#ff8a1f";
+    }
+    case "mixer-row": return sim.colours[c.n] || "#f2f2f2";
+    case "mute": { const t = c.n + 8 * sim.bank, hex = sim.colours[t] || "#f2f2f2"; return sim.solo === t ? hex + "99" : sim.muted.has(t) ? hex + "30" : hex; }
+  }
+  return null;
+}
+function renderDevice() {
+  const ly = effLayer();
+  for (const c of CONTROLS) {
+    const a = assign(c.id, ly);
+    const el = c.kind === "knob" ? knobEls[c.id] : document.querySelector(`.hw[data-id="${c.id}"]`);
+    const led = ledColour(c, a);
+    (c.kind === "knob" ? el.querySelector(".ring") : el).style.setProperty("--led", led || (c.kind === "knob" ? "#2a2c31" : "transparent"));
+    el.querySelector("small").textContent = FN[a.fn].short;
+    el.classList.toggle("sel", selected === c.id);
+  }
+}
+function select(id) { selected = id; renderDevice(); explain(id); }
+const PAGE_NAMES = ["Q-Links · Columns", "Q-Links · Rows top-down", "Q-Links · Step seq"];
+function explain(id) {
+  const a = assign(id, effLayer()), f = FN[a.fn] || FN.none;
+  const where = isMixer() ? `Mixer · tracks ${sim.bank ? "9-16" : "1-8"}` : PAGE_NAMES[sim.qpage];
+  let about = f.about || "";
+  if (gangPage() && id.startsWith("knob-") && !shiftHeld) about = "This knob is a step of the MPC step sequencer. The lit buttons decide which other steps move with it.";
+  const box = document.getElementById("explain");
+  box.innerHTML = "";
+  const t = document.createElement("div"); t.className = "t"; t.textContent = `${BY_ID[id].name}: ${f.name}`;
+  const w = document.createElement("span"); w.textContent = where + (shiftHeld ? " · Shift" : ""); t.append(w);
+  const p = document.createElement("p"); p.textContent = about || "Nothing on this layer.";
+  box.append(t, p);
+}
+
+function setLayer(l) {
+  layer = l;
+  for (const x of LAYERS) document.getElementById("ly-" + x).setAttribute("aria-pressed", String(l === x));
+  renderDevice();
+}
+for (const x of LAYERS) document.getElementById("ly-" + x).onclick = () => setLayer(x);
+
+renderDevice();
+</script>
+</body>
+</html>
